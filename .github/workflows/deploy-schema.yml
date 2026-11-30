@@ -19,26 +19,13 @@ jobs:
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
-      - name: Verify Neon secrets are configured
-        env:
-          PGHOST: ${{ secrets.PGHOST }}
-          PGDATABASE: ${{ secrets.PGDATABASE }}
-          PGUSER: ${{ secrets.PGUSER }}
-          PGPASSWORD: ${{ secrets.PGPASSWORD }}
-        run: |
-          if [ -z "$PGHOST" ] || [ -z "$PGDATABASE" ] || [ -z "$PGUSER" ] || [ -z "$PGPASSWORD" ]; then
-            echo "Error: Set PGHOST, PGDATABASE, PGUSER, and PGPASSWORD in GitHub Repo Settings -> Secrets and variables -> Actions."
-            exit 1
-          fi
-
       - name: Apply schema.sql to Neon
         env:
-          PGHOST: ${{ secrets.PGHOST }}
-          PGDATABASE: ${{ secrets.PGDATABASE }}
-          PGUSER: ${{ secrets.PGUSER }}
-          PGPASSWORD: ${{ secrets.PGPASSWORD }}
+          BRGY_DB: ${{ secrets.BRGY_DB }}
           PGSSLMODE: require
           PGCHANNELBINDING: require
         run: |
+          # Parse BRGY_DB secret (KEY=VALUE lines) into env vars
+          export $(echo "$BRGY_DB" | grep -v '^#' | xargs)
           psql -v ON_ERROR_STOP=1 -f schema.sql
           psql -c "\dt public.*"
